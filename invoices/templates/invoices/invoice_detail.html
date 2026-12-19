@@ -1,0 +1,86 @@
+{% extends "invoices/base.html" %}{% load invoice_tags %}
+{% block title %}{{ invoice.number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'invoices:invoice_list' %}">Invoices</a><i data-lucide="chevron-right" style="width:12px;height:12px"></i>{{ invoice.number }}</div>
+    <h1 class="page-title flex items-center gap-12">{{ invoice.number }} <span class="pill {{ invoice.payment_status }}">{{ invoice.payment_status_label }}</span></h1>
+    <p class="page-sub">{{ invoice.customer.display_name }} · issued {{ invoice.issue_date|date:"d M Y" }} · due {{ invoice.due_date|date:"d M Y" }}{% if invoice.days_overdue %} <b class="red">({{ invoice.days_overdue }} day{{ invoice.days_overdue|pluralize }} overdue)</b>{% endif %}</p>
+  </div>
+  <div class="head-actions">
+    {% if invoice.status != 'cancelled' %}<a href="{% url 'invoices:invoice_edit' invoice.pk %}" class="btn btn-light"><i data-lucide="pencil"></i>Edit</a>{% endif %}
+    <a href="{% url 'invoices:invoice_print' invoice.pk %}?print=1" target="_blank" class="btn btn-light"><i data-lucide="download"></i>Download PDF</a>
+    <a href="{% url 'invoices:invoice_print' invoice.pk %}?print=1" target="_blank" class="btn btn-dark"><i data-lucide="printer"></i>Print</a>
+    {% if invoice.status == 'draft' %}
+      <form method="post" action="{% url 'invoices:invoice_action' invoice.pk 'issue' %}">{% csrf_token %}<button class="btn btn-primary"><i data-lucide="send"></i>Issue invoice</button></form>
+    {% elif payment_form %}
+      <a href="#pay" class="btn btn-primary"><i data-lucide="indian-rupee"></i>Record payment</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid g-detail">
+  <div class="paper-shell">{% include "invoices/partials/invoice_paper.html" %}</div>
+
+  <div class="flex no-print" style="flex-direction:column;gap:16px">
+    <div class="card card-pad">
+      <div class="card-title">Payment summary</div>
+      <div class="summary mt-16">
+        <div class="r"><span>Invoice total</span><b>{{ invoice.total|inr }}</b></div>
+        <div class="r"><span>Received</span><b class="green">{{ invoice.amount_paid|inr }}</b></div>
+        <div class="progress"><span style="width:{{ invoice.paid_percent }}%"></span></div>
+        <div class="r grand"><span>Balance due</span><b>{{ invoice.balance_due|inr }}</b></div>
+      </div>
+    </div>
+
+    {% if payment_form %}
+    <div class="card card-pad" id="pay">
+      <div class="card-title">Record a payment</div>
+      <div class="card-sub" style="margin-bottom:14px">A receipt is generated automatically.</div>
+      <form method="post" action="{% url 'invoices:payment_create' %}" class="flex" style="flex-direction:column;gap:12px">{% csrf_token %}
+        <input type="hidden" name="invoice" value="{{ invoice.pk }}"><input type="hidden" name="next" value="invoice">
+        <div class="form-grid">
+          {% include "invoices/partials/field.html" with f=payment_form.amount %}
+          {% include "invoices/partials/field.html" with f=payment_form.date %}
+          {% include "invoices/partials/field.html" with f=payment_form.mode cls="span-2" %}
+          {% include "invoices/partials/field.html" with f=payment_form.reference cls="span-2" %}
+          {% include "invoices/partials/field.html" with f=payment_form.notes cls="span-2" %}
+        </div>
+        <button class="btn btn-success" style="width:100%"><i data-lucide="check"></i>Save payment</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-head" style="padding-bottom:10px"><div><div class="card-title">Receipts</div><div class="card-sub">{{ payments|length }} payment{{ payments|length|pluralize }} recorded</div></div></div>
+      {% for p in payments %}
+        <div class="list-row">
+          <a href="{{ p.get_absolute_url }}" class="flex items-center gap-12"><span class="mini-ico tint-green"><i data-lucide="receipt"></i></span>
+            <span><span class="semi">{{ p.receipt_number }}</span><br><span class="tiny muted">{{ p.date|date:"d M Y" }} · {{ p.get_mode_display }}{% if p.reference %} · {{ p.reference }}{% endif %}</span></span></a>
+          <span class="flex items-center gap-8"><b class="green nowrap">{{ p.amount|inr }}</b>
+            <form method="post" action="{% url 'invoices:receipt_delete' p.pk %}" data-confirm="Receipt {{ p.receipt_number }} for {{ p.amount|inr }} will be deleted and the invoice balance increased." data-confirm-title="Delete this receipt?">{% csrf_token %}
+              <button class="icon-btn" title="Delete receipt"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button></form></span>
+        </div>
+      {% empty %}
+        <p class="small muted" style="padding:4px 22px 20px">No payments yet.</p>
+      {% endfor %}
+      <div style="height:6px"></div>
+    </div>
+
+    <div class="card card-pad">
+      <div class="card-title" style="margin-bottom:12px">More actions</div>
+      <div class="flex" style="flex-direction:column;gap:8px">
+        <form method="post" action="{% url 'invoices:invoice_action' invoice.pk 'duplicate' %}">{% csrf_token %}<button class="btn btn-light" style="width:100%"><i data-lucide="copy"></i>Duplicate as draft</button></form>
+        <a class="btn btn-light" href="{{ invoice.customer.get_absolute_url }}"><i data-lucide="user"></i>View customer</a>
+        {% if invoice.status != 'cancelled' %}
+        <form method="post" action="{% url 'invoices:invoice_action' invoice.pk 'cancel' %}" data-confirm="The invoice stays on record but is excluded from billing and pending totals." data-confirm-title="Cancel {{ invoice.number }}?">{% csrf_token %}<button class="btn btn-danger-ghost" style="width:100%"><i data-lucide="ban"></i>Cancel invoice</button></form>
+        {% endif %}
+        {% if not payments %}
+        <form method="post" action="{% url 'invoices:invoice_action' invoice.pk 'delete' %}" data-confirm="This permanently deletes {{ invoice.number }} and its line items. This cannot be undone." data-confirm-title="Delete invoice?">{% csrf_token %}<button class="btn btn-ghost red" style="width:100%"><i data-lucide="trash-2"></i>Delete permanently</button></form>
+        {% endif %}
+      </div>
+      <p class="tiny muted mt-16">Created {{ invoice.created_at|date:"d M Y, h:i A" }}{% if invoice.created_by %} by {{ invoice.created_by.get_username }}{% endif %} · last updated {{ invoice.updated_at|timesince }} ago</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "invoices/base.html" %}
+{% block title %}{% if customer %}Edit {{ customer.display_name }}{% else %}Add customer{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'invoices:customer_list' %}">Customers</a><i data-lucide="chevron-right" style="width:12px;height:12px"></i>{% if customer %}Edit{% else %}Add{% endif %}</div>
+    <h1 class="page-title">{% if customer %}Edit {{ customer.display_name }}{% else %}Add a customer{% endif %}</h1>
+    <p class="page-sub">These details are printed in the “Bill to” section of invoices.</p>
+  </div>
+</div>
+<form method="post" class="card card-pad" style="max-width:880px" novalidate>{% csrf_token %}
+  <div class="section-title"><span class="n">1</span>Business</div>
+  <div class="form-grid">
+    {% include "invoices/partials/field.html" with f=form.company_name %}
+    {% include "invoices/partials/field.html" with f=form.name %}
+    {% include "invoices/partials/field.html" with f=form.email %}
+    {% include "invoices/partials/field.html" with f=form.phone %}
+    {% include "invoices/partials/field.html" with f=form.gstin %}
+  </div>
+  <div class="divider-h"></div>
+  <div class="section-title"><span class="n">2</span>Billing address</div>
+  <div class="form-grid three">
+    {% include "invoices/partials/field.html" with f=form.billing_address cls="span-3" %}
+    {% include "invoices/partials/field.html" with f=form.city %}
+    {% include "invoices/partials/field.html" with f=form.state_code %}
+    {% include "invoices/partials/field.html" with f=form.pincode %}
+    {% include "invoices/partials/field.html" with f=form.notes cls="span-3" %}
+  </div>
+  <div class="flex gap-8 mt-24" style="justify-content:flex-end">
+    <a href="{% if customer %}{{ customer.get_absolute_url }}{% else %}{% url 'invoices:customer_list' %}{% endif %}" class="btn btn-ghost">Cancel</a>
+    <button class="btn btn-primary"><i data-lucide="check"></i>{% if request.GET.next == 'invoice' %}Save &amp; continue to invoice{% else %}Save customer{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

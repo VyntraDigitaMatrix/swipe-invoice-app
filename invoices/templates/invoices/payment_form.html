@@ -1,0 +1,51 @@
+{% extends "invoices/base.html" %}{% load invoice_tags %}
+{% block title %}Record payment{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'invoices:receipt_list' %}">Payments</a><i data-lucide="chevron-right" style="width:12px;height:12px"></i>Record payment</div>
+    <h1 class="page-title">Record a payment</h1>
+    <p class="page-sub">Log money received against an invoice. A numbered receipt is created automatically.</p>
+  </div>
+</div>
+
+<div class="grid g-detail">
+  <div class="card card-pad">
+    <form method="post" novalidate>{% csrf_token %}
+      {% if form.non_field_errors %}<div class="flash error" style="margin-bottom:16px"><i data-lucide="circle-alert"></i>{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="form-grid">
+        {% include "invoices/partials/field.html" with f=form.invoice cls="span-3" %}
+        {% include "invoices/partials/field.html" with f=form.amount %}
+        {% include "invoices/partials/field.html" with f=form.date %}
+        {% include "invoices/partials/field.html" with f=form.mode %}
+        {% include "invoices/partials/field.html" with f=form.reference %}
+        {% include "invoices/partials/field.html" with f=form.notes cls="span-3" %}
+      </div>
+      <div class="flex gap-8 mt-24" style="justify-content:flex-end">
+        <a href="{% if invoice %}{{ invoice.get_absolute_url }}{% else %}{% url 'invoices:receipt_list' %}{% endif %}" class="btn btn-ghost">Cancel</a>
+        <button class="btn btn-success"><i data-lucide="check"></i>Save payment &amp; generate receipt</button>
+      </div>
+    </form>
+  </div>
+  <div class="card card-pad">
+    {% if invoice %}
+      <div class="card-title">{{ invoice.number }}</div>
+      <div class="card-sub">{{ invoice.customer.display_name }}</div>
+      <div class="summary mt-16">
+        <div class="r"><span>Invoice total</span><b>{{ invoice.total|inr }}</b></div>
+        <div class="r"><span>Received so far</span><b class="green">{{ invoice.amount_paid|inr }}</b></div>
+        <div class="progress"><span style="width:{{ invoice.paid_percent }}%"></span></div>
+        <div class="r grand"><span>Balance due</span><b>{{ invoice.balance_due|inr }}</b></div>
+      </div>
+    {% else %}
+      <div class="mini-ico tint-green" style="margin-bottom:12px"><i data-lucide="info"></i></div>
+      <div class="card-title">How it works</div>
+      <ul class="small text-2" style="padding-left:18px;margin:8px 0 0;line-height:1.8">
+        <li>Only issued invoices with a balance are listed.</li>
+        <li>Part payments are supported — the invoice becomes <b>Partially paid</b>.</li>
+        <li>When the balance reaches zero it is marked <b>Paid</b>.</li>
+      </ul>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

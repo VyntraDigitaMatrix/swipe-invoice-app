@@ -1,0 +1,12 @@
+{% load invoice_tags %}{% if page.paginator.num_pages > 1 %}
+<div class="pager">
+  <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+  <div class="links">
+    {% if page.has_previous %}<a class="btn btn-light btn-sm" href="{% querystring_with page=page.previous_page_number %}"><i data-lucide="chevron-left"></i>Prev</a>{% endif %}
+    <span class="btn btn-ghost btn-sm" style="cursor:default">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn btn-light btn-sm" href="{% querystring_with page=page.next_page_number %}">Next<i data-lucide="chevron-right"></i></a>{% endif %}
+  </div>
+</div>
+{% elif page.paginator.count %}
+<div class="pager"><span>{{ page.paginator.count }} record{{ page.paginator.count|pluralize }}</span></div>
+{% endif %}

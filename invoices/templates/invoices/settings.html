@@ -1,0 +1,69 @@
+{% extends "invoices/base.html" %}{% load static %}
+{% block title %}Company settings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'invoices:dashboard' %}">Dashboard</a><i data-lucide="chevron-right" style="width:12px;height:12px"></i>Settings</div>
+    <h1 class="page-title">Company settings</h1>
+    <p class="page-sub">SwipeDeals' billing identity, bank details and invoice defaults.</p>
+  </div>
+</div>
+<form method="post" novalidate>{% csrf_token %}
+<div class="grid g-detail">
+  <div class="flex" style="flex-direction:column;gap:16px">
+    <div class="card card-pad">
+      <div class="section-title"><span class="n">1</span>Business details</div>
+      <div class="form-grid">
+        {% include "invoices/partials/field.html" with f=form.name %}
+        {% include "invoices/partials/field.html" with f=form.legal_name %}
+        {% include "invoices/partials/field.html" with f=form.tagline cls="span-2" %}
+        {% include "invoices/partials/field.html" with f=form.address cls="span-2" %}
+        {% include "invoices/partials/field.html" with f=form.city %}
+        {% include "invoices/partials/field.html" with f=form.state_code %}
+        {% include "invoices/partials/field.html" with f=form.pincode %}
+        {% include "invoices/partials/field.html" with f=form.country %}
+        {% include "invoices/partials/field.html" with f=form.gstin %}
+        {% include "invoices/partials/field.html" with f=form.pan %}
+        {% include "invoices/partials/field.html" with f=form.cin %}
+        {% include "invoices/partials/field.html" with f=form.phone %}
+        {% include "invoices/partials/field.html" with f=form.email %}
+        {% include "invoices/partials/field.html" with f=form.website %}
+      </div>
+    </div>
+    <div class="card card-pad">
+      <div class="section-title"><span class="n">2</span>Bank &amp; UPI (printed on invoices)</div>
+      <div class="form-grid">
+        {% include "invoices/partials/field.html" with f=form.account_name %}
+        {% include "invoices/partials/field.html" with f=form.bank_name %}
+        {% include "invoices/partials/field.html" with f=form.account_number %}
+        {% include "invoices/partials/field.html" with f=form.ifsc %}
+        {% include "invoices/partials/field.html" with f=form.branch %}
+        {% include "invoices/partials/field.html" with f=form.upi_id %}
+      </div>
+    </div>
+    <div class="card card-pad">
+      <div class="section-title"><span class="n">3</span>Invoice defaults</div>
+      <div class="form-grid three">
+        {% include "invoices/partials/field.html" with f=form.invoice_prefix %}
+        {% include "invoices/partials/field.html" with f=form.receipt_prefix %}
+        {% include "invoices/partials/field.html" with f=form.default_due_days %}
+        {% include "invoices/partials/field.html" with f=form.signatory_name cls="span-3" %}
+        {% include "invoices/partials/field.html" with f=form.default_notes cls="span-3" %}
+        {% include "invoices/partials/field.html" with f=form.default_terms cls="span-3" %}
+      </div>
+    </div>
+  </div>
+  <div class="sticky-col">
+    <div class="card card-pad">
+      <div class="card-title">Brand</div>
+      <div class="card-sub" style="margin-bottom:14px">Logo used on the dashboard, invoices and receipts</div>
+      <div style="border:1px dashed var(--border);border-radius:16px;padding:18px;display:flex;align-items:center;justify-content:center;background:#FCFCFD">
+        <img src="{% static 'invoices/img/logo.png' %}" alt="SwipeDeals" style="max-width:100%;height:56px">
+      </div>
+      <p class="tiny muted mt-8">Numbering format: <b>{{ company.invoice_prefix }}/2026-27/0001</b>. The sequence restarts every financial year (April).</p>
+      <button class="btn btn-primary mt-16" style="width:100%"><i data-lucide="check"></i>Save settings</button>
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}

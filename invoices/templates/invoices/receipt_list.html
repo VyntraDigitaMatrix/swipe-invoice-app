@@ -1,0 +1,55 @@
+{% extends "invoices/base.html" %}{% load invoice_tags %}
+{% block title %}Payments & receipts{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'invoices:dashboard' %}">Dashboard</a><i data-lucide="chevron-right" style="width:12px;height:12px"></i>Payments</div>
+    <h1 class="page-title">Payments &amp; receipts</h1>
+    <p class="page-sub">Every rupee received, with its receipt.</p>
+  </div>
+  <div class="head-actions">
+    <a href="{% querystring_with export='csv' page='' %}" class="btn btn-light"><i data-lucide="download"></i>Export CSV</a>
+    <a href="{% url 'invoices:payment_create' %}" class="btn btn-primary"><i data-lucide="plus"></i>Record payment</a>
+  </div>
+</div>
+
+<div class="grid g-4" style="margin-bottom:16px">
+  <div class="card stat hero"><div class="top"><span class="label">Total received</span><span class="ico"><i data-lucide="wallet"></i></span></div><div class="value">{{ total|inr }}</div><div class="foot">{{ count }} receipt{{ count|pluralize }}</div></div>
+  {% for m in by_mode|slice:":3" %}
+  <div class="card stat"><div class="top"><span class="label">{{ m.mode }}</span><span class="ico tint-green"><i data-lucide="indian-rupee"></i></span></div><div class="value">{{ m.total|inr }}</div><div class="foot">{{ m.n }} payment{{ m.n|pluralize }}</div></div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <form class="filters" method="get">
+    <div class="grow"><span class="icon"><i data-lucide="search"></i></span><input class="sd-input" type="search" name="q" value="{{ q }}" placeholder="Receipt no., invoice no., customer or transaction ref"></div>
+    <select name="mode" class="sd-input sd-select"><option value="">All modes</option>{% for k, v in modes %}<option value="{{ k }}" {% if mode == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+    <input type="date" name="from" value="{{ request.GET.from }}" class="sd-input">
+    <input type="date" name="to" value="{{ request.GET.to }}" class="sd-input">
+    <button class="btn btn-dark btn-sm" style="height:38px"><i data-lucide="filter"></i>Apply</button>
+    {% if request.GET %}<a href="{% url 'invoices:receipt_list' %}" class="btn btn-ghost btn-sm" style="height:38px">Reset</a>{% endif %}
+  </form>
+  <div class="table-wrap">
+    <table class="sd-table">
+      <thead><tr><th>Receipt</th><th>Date</th><th>Customer</th><th>Invoice</th><th>Mode</th><th>Reference</th><th class="num">Amount</th><th></th></tr></thead>
+      <tbody>
+      {% for p in page %}
+        <tr data-href="{{ p.get_absolute_url }}">
+          <td><a class="link" href="{{ p.get_absolute_url }}">{{ p.receipt_number }}</a></td>
+          <td class="nowrap">{{ p.date|date:"d M Y" }}</td>
+          <td class="strong">{{ p.invoice.customer.display_name }}</td>
+          <td><a class="link" href="{{ p.invoice.get_absolute_url }}">{{ p.invoice.number }}</a></td>
+          <td><span class="tag">{{ p.get_mode_display }}</span></td>
+          <td class="sub">{{ p.reference|default:"—" }}</td>
+          <td class="num bold green">{{ p.amount|inr }}</td>
+          <td class="right"><a class="btn btn-ghost btn-icon btn-sm" href="{% url 'invoices:receipt_detail' p.pk %}?print=1" target="_blank" title="Print receipt"><i data-lucide="printer"></i></a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8"><div class="empty"><div class="ico"><i data-lucide="receipt"></i></div><h4>No receipts yet</h4><p>Payments you record will appear here.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "invoices/partials/pager.html" %}
+</div>
+{% endblock %}

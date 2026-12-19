@@ -1,0 +1,72 @@
+{% extends "invoices/base.html" %}{% load invoice_tags %}
+{% block title %}Invoices{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'invoices:dashboard' %}">Dashboard</a><i data-lucide="chevron-right" style="width:12px;height:12px"></i>Invoices</div>
+    <h1 class="page-title">Invoices</h1>
+    <p class="page-sub">Every invoice raised by SwipeDeals, with payment status and balances.</p>
+  </div>
+  <div class="head-actions">
+    <a href="{% url 'invoices:invoice_export' %}{% querystring_with page='' %}" class="btn btn-light"><i data-lucide="download"></i>Export CSV</a>
+    <a href="{% url 'invoices:invoice_create' %}" class="btn btn-primary"><i data-lucide="plus"></i>New invoice</a>
+  </div>
+</div>
+
+<div class="grid g-3" style="margin-bottom:16px">
+  <div class="card stat"><div class="top"><span class="label">Billed (filtered)</span><span class="ico tint-blue"><i data-lucide="file-text"></i></span></div><div class="value">{{ totals.total|default:0|inr }}</div></div>
+  <div class="card stat"><div class="top"><span class="label">Received</span><span class="ico tint-green"><i data-lucide="wallet"></i></span></div><div class="value green">{{ totals.paid|default:0|inr }}</div></div>
+  <div class="card stat"><div class="top"><span class="label">Pending</span><span class="ico tint-red"><i data-lucide="hourglass"></i></span></div><div class="value red">{{ totals.due|default:0|inr }}</div></div>
+</div>
+
+<div class="tabs" style="margin-bottom:16px">
+  {% for key, label in status_tabs %}
+    <a href="{% querystring_with status=key page='' %}" class="{% if status == key %}active{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <form class="filters" method="get">
+    <input type="hidden" name="status" value="{{ status }}">
+    <div class="grow"><span class="icon"><i data-lucide="search"></i></span><input class="sd-input" type="search" name="q" value="{{ q }}" placeholder="Invoice no., customer, item or PO reference"></div>
+    <select name="customer" class="sd-input sd-select">
+      <option value="">All customers</option>
+      {% for c in customers %}<option value="{{ c.pk }}" {% if request.GET.customer == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.display_name }}</option>{% endfor %}
+    </select>
+    <input type="date" name="from" value="{{ request.GET.from }}" class="sd-input" title="From date">
+    <input type="date" name="to" value="{{ request.GET.to }}" class="sd-input" title="To date">
+    <button class="btn btn-dark btn-sm" style="height:38px"><i data-lucide="filter"></i>Apply</button>
+    {% if request.GET %}<a href="{% url 'invoices:invoice_list' %}" class="btn btn-ghost btn-sm" style="height:38px">Reset</a>{% endif %}
+  </form>
+
+  <div class="table-wrap">
+    <table class="sd-table">
+      <thead><tr>
+        <th>Invoice</th><th>Customer</th><th>Invoice date</th><th>Due date</th>
+        <th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th></th>
+      </tr></thead>
+      <tbody>
+      {% for inv in page %}
+        <tr data-href="{{ inv.get_absolute_url }}">
+          <td><a class="link" href="{{ inv.get_absolute_url }}">{{ inv.number }}</a>{% if inv.reference %}<div class="sub">Ref: {{ inv.reference }}</div>{% endif %}</td>
+          <td><span class="strong">{{ inv.customer.display_name }}</span>{% if inv.customer.company_name %}<div class="sub">{{ inv.customer.name }}</div>{% endif %}</td>
+          <td class="nowrap">{{ inv.issue_date|date:"d M Y" }}</td>
+          <td class="nowrap">{{ inv.due_date|date:"d M Y" }}{% if inv.days_overdue %}<div class="sub red">{{ inv.days_overdue }} day{{ inv.days_overdue|pluralize }} late</div>{% endif %}</td>
+          <td class="num strong">{{ inv.total|inr }}</td>
+          <td class="num green">{{ inv.amount_paid|inr }}</td>
+          <td class="num {% if inv.balance_due > 0 %}bold{% endif %}">{{ inv.balance_due|inr }}</td>
+          <td><span class="pill {{ inv.payment_status }}">{{ inv.payment_status_label }}</span></td>
+          <td class="nowrap right">
+            <a class="btn btn-ghost btn-icon btn-sm" href="{% url 'invoices:invoice_print' inv.pk %}?print=1" target="_blank" title="Print / PDF"><i data-lucide="printer"></i></a>
+            {% if inv.balance_due > 0 and inv.status == 'issued' %}<a class="btn btn-ghost btn-icon btn-sm" href="{% url 'invoices:payment_create' %}?invoice={{ inv.pk }}" title="Record payment"><i data-lucide="indian-rupee"></i></a>{% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9"><div class="empty"><div class="ico"><i data-lucide="file-search"></i></div><h4>No invoices found</h4><p>Try changing the filters, or create a new invoice.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "invoices/partials/pager.html" %}
+</div>
+{% endblock %}

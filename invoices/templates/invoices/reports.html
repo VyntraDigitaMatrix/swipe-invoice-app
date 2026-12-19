@@ -1,0 +1,72 @@
+{% extends "invoices/base.html" %}{% load invoice_tags %}
+{% block title %}Pending & reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'invoices:dashboard' %}">Dashboard</a><i data-lucide="chevron-right" style="width:12px;height:12px"></i>Reports</div>
+    <h1 class="page-title">Pending &amp; reports</h1>
+    <p class="page-sub">Outstanding ageing and GST summary for FY {{ fy }}.</p>
+  </div>
+  <div class="head-actions">
+    <a href="{% url 'invoices:invoice_export' %}?status=pending" class="btn btn-light"><i data-lucide="download"></i>Export pending</a>
+    <button onclick="window.print()" class="btn btn-dark"><i data-lucide="printer"></i>Print</button>
+  </div>
+</div>
+
+<div class="grid g-4">
+  <div class="card stat hero"><div class="top"><span class="label">Total pending</span><span class="ico"><i data-lucide="hourglass"></i></span></div><div class="value">{{ total_pending|inr }}</div><div class="foot">{{ rows|length }} open invoice{{ rows|length|pluralize }}</div></div>
+  <div class="card stat"><div class="top"><span class="label">Billed in FY {{ fy }}</span><span class="ico tint-blue"><i data-lucide="file-text"></i></span></div><div class="value">{{ tax.total|default:0|inr }}</div></div>
+  <div class="card stat"><div class="top"><span class="label">Collected in FY {{ fy }}</span><span class="ico tint-green"><i data-lucide="wallet"></i></span></div><div class="value green">{{ fy_collected|inr }}</div></div>
+  <div class="card stat"><div class="top"><span class="label">GST billed (FY)</span><span class="ico tint-purple"><i data-lucide="landmark"></i></span></div>
+    <div class="value">{{ tax.gst|inr }}</div>
+    <div class="foot">CGST {{ tax.cgst|default:0|inr0 }} · SGST {{ tax.sgst|default:0|inr0 }} · IGST {{ tax.igst|default:0|inr0 }}</div></div>
+</div>
+
+<div class="card card-pad mt-16">
+  <div class="card-title">Outstanding ageing</div>
+  <div class="card-sub">How long pending amounts have been past their due date</div>
+  <div class="split mt-16" style="height:14px">
+    <span style="width:{{ buckets.0.pct }}%;background:var(--success)"></span>
+    <span style="width:{{ buckets.1.pct }}%;background:var(--orange)"></span>
+    <span style="width:{{ buckets.2.pct }}%;background:#F16174"></span>
+    <span style="width:{{ buckets.3.pct }}%;background:var(--primary)"></span>
+    <span style="width:{{ buckets.4.pct }}%;background:#88121D"></span>
+  </div>
+  <div class="grid mt-16" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+    {% for b in buckets %}
+    <div style="border:1px solid var(--border);border-radius:16px;padding:12px 14px">
+      <div class="small text-2 semi">{{ b.label }}</div>
+      <div class="bold" style="font-size:18px;margin-top:4px">{{ b.amount|inr }}</div>
+      <div class="tiny muted">{{ b.count }} invoice{{ b.count|pluralize }} · {{ b.pct }}%</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card mt-16">
+  <div class="card-head" style="padding-bottom:14px"><div><div class="card-title">Pending invoices</div><div class="card-sub">Sorted by due date — follow up from the top</div></div></div>
+  <div class="table-wrap">
+    <table class="sd-table">
+      <thead><tr><th>Invoice</th><th>Customer</th><th>Phone</th><th>Due date</th><th>Age</th><th class="num">Total</th><th class="num">Received</th><th class="num">Pending</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr data-href="{{ r.inv.get_absolute_url }}">
+          <td><a class="link" href="{{ r.inv.get_absolute_url }}">{{ r.inv.number }}</a></td>
+          <td class="strong">{{ r.inv.customer.display_name }}</td>
+          <td class="sub">{{ r.inv.customer.phone|default:"—" }}</td>
+          <td class="nowrap">{{ r.inv.due_date|date:"d M Y" }}</td>
+          <td>{% if r.days %}<span class="pill overdue">{{ r.days }}d overdue</span>{% else %}<span class="pill paid" style="text-decoration:none">Not due</span>{% endif %}</td>
+          <td class="num">{{ r.inv.total|inr }}</td>
+          <td class="num green">{{ r.inv.amount_paid|inr }}</td>
+          <td class="num bold red">{{ r.inv.balance_due|inr }}</td>
+          <td class="right no-print"><a class="btn btn-light btn-xs" href="{% url 'invoices:payment_create' %}?invoice={{ r.inv.pk }}"><i data-lucide="indian-rupee" style="width:12px;height:12px"></i>Collect</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9"><div class="empty"><div class="ico" style="background:var(--success-tint);color:var(--success)"><i data-lucide="party-popper"></i></div><h4>All caught up</h4><p>No pending invoices right now.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+      {% if rows %}<tfoot><tr><td colspan="7">Total pending</td><td class="num red">{{ total_pending|inr }}</td><td></td></tr></tfoot>{% endif %}
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "invoices/base.html" %}{% load static %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="login-page">
+  <header class="login-top">
+    <img src="{% static 'invoices/img/logo.png' %}" alt="SwipeDeals">
+    <span class="tag"><i data-lucide="shield-check" style="width:13px;height:13px;margin-right:5px;color:var(--primary)"></i>Invoicing Console</span>
+  </header>
+
+  <div class="login-card">
+    <section class="login-art">
+      <div>
+        <div class="eyebrow"><span></span>SwipeDeals Billing Workspace</div>
+        <h1>Bill faster.<br><em>Get paid sooner.</em></h1>
+        <p class="lead">Create GST-ready invoices, record payments with instant receipts and keep every pending rupee in sight — all in one place.</p>
+      </div>
+
+      <div class="mock-invoice">
+        <div class="mi-band"></div>
+        <div class="flex between items-center">
+          <img src="{% static 'invoices/img/logo.png' %}" alt="" style="height:26px">
+          <b style="letter-spacing:.14em;font-size:12px">INVOICE</b>
+        </div>
+        <div class="mi-row" style="width:70%;margin-top:16px"></div>
+        <div class="mi-row" style="width:45%"></div>
+        <div class="mi-row" style="width:100%;margin-top:16px;background:#111522;height:12px"></div>
+        <div class="mi-row"></div><div class="mi-row" style="width:85%"></div><div class="mi-row" style="width:92%"></div>
+        <div class="mi-total"><span style="font-size:11px;letter-spacing:.08em">TOTAL</span><span>₹1,18,000.00</span></div>
+        <div class="mi-paid">✓ PAID</div>
+      </div>
+
+      <div class="trust">
+        <div><span class="ti"><i data-lucide="file-check-2"></i></span><span>GST ready<small>CGST · SGST · IGST</small></span></div>
+        <div><span class="ti"><i data-lucide="receipt-indian-rupee"></i></span><span>Receipts<small>Auto-numbered</small></span></div>
+        <div><span class="ti"><i data-lucide="lock"></i></span><span>Secure<small>Staff-only access</small></span></div>
+      </div>
+    </section>
+
+    <section class="login-form">
+      <div class="box">
+        <h2>Welcome <span>Back!</span></h2>
+        <p class="sub">Sign in to manage SwipeDeals invoices and payments.</p>
+
+        {% if form.non_field_errors %}
+        <div class="flash error" style="margin-bottom:16px"><i data-lucide="circle-alert"></i>Invalid username or password. Please try again.</div>
+        {% endif %}
+
+        <form method="post" novalidate>{% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+          <div class="field">
+            <label for="id_username">Username</label>
+            {{ form.username }}
+          </div>
+          <div class="field">
+            <label for="id_password">Password</label>
+            <div class="pw-wrap">
+              {{ form.password }}
+              <button type="button" class="icon-btn" onclick="var i=document.getElementById('id_password');i.type=i.type==='password'?'text':'password'" aria-label="Show password"><i data-lucide="eye"></i></button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;height:48px;margin-top:8px">Sign in <i data-lucide="arrow-right"></i></button>
+        </form>
+        <p class="small muted" style="margin-top:18px;text-align:center">Access is limited to SwipeDeals staff accounts.</p>
+      </div>
+    </section>
+  </div>
+  <p class="login-foot">© {% now "Y" %} SwipeDeals · Buy. Sell. Compare. Discover.</p>
+</div>
+{% endblock %}

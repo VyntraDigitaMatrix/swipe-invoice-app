@@ -1,0 +1,13 @@
+{% extends "invoices/base.html" %}
+{% block title %}{{ invoice.number }}{% endblock %}
+{% block body %}
+<div class="no-print" style="position:sticky;top:0;z-index:10;background:#111522;color:#fff;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px">
+  <span class="small">To save as PDF, choose <b>“Save as PDF”</b> as the printer. Turn off headers &amp; footers for a clean page.</span>
+  <span class="flex gap-8"><a href="{% url 'invoices:invoice_detail' invoice.pk %}" class="btn btn-sm" style="background:rgba(255,255,255,.12);color:#fff">Back</a>
+  <button onclick="window.print()" class="btn btn-primary btn-sm"><i data-lucide="printer"></i>Print / Save PDF</button></span>
+</div>
+<div style="padding:24px 0;background:#E9EBEE;min-height:100vh" class="print-bg">
+  {% include "invoices/partials/invoice_paper.html" %}
+</div>
+<style>@media print { .print-bg { padding: 0 !important; background: #fff !important; min-height: 0 !important; } }</style>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% load static invoice_tags %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · SwipeDeals Invoicing</title>
+  <link rel="icon" type="image/png" href="{% static 'invoices/img/favicon.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'invoices/css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body{% if autoprint %} data-autoprint="1"{% endif %}>
+{% block body %}
+  <header class="sd-nav">
+    <div class="brand">
+      <button type="button" class="icon-btn burger" id="burger" aria-label="Open menu"><i data-lucide="menu"></i></button>
+      <a href="{% url 'invoices:dashboard' %}" title="SwipeDeals Invoicing"><img src="{% static 'invoices/img/logo.png' %}" alt="SwipeDeals"></a>
+      <span class="app-chip">Invoicing</span>
+    </div>
+
+    <form class="sd-search" action="{% url 'invoices:invoice_list' %}" method="get">
+      <span class="icon"><i data-lucide="search"></i></span>
+      <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search invoices, customers, items, references…">
+    </form>
+
+    <div class="flex items-center gap-8">
+      <a href="{% url 'invoices:invoice_create' %}" class="btn btn-primary btn-sm no-print" style="height:38px"><i data-lucide="plus"></i><span class="hide-sm">New invoice</span></a>
+      <div class="sd-profile">
+        <a href="{% url 'invoices:invoice_list' %}?status=overdue" class="icon-btn" title="{{ nav_overdue_count }} overdue invoice{{ nav_overdue_count|pluralize }}">
+          <i data-lucide="bell"></i>
+          {% if nav_overdue_count %}<span class="badge-dot">{{ nav_overdue_count }}</span>{% endif %}
+        </a>
+        <span class="divider"></span>
+        <button type="button" class="profile-btn" id="profileBtn">
+          <span class="avatar">{{ user.get_full_name|default:user.username|slice:":2" }}</span>
+          <span class="name">{{ user.get_full_name|default:user.username }}</span>
+          <i data-lucide="chevron-down" style="width:13px;height:13px;color:#94A3B8"></i>
+        </button>
+        <div class="dropdown" id="profileMenu">
+          <div class="head"><p>{{ user.get_full_name|default:user.username }}</p><small>{{ user.email|default:"SwipeDeals Admin" }}</small></div>
+          <a href="{% url 'invoices:settings' %}"><i data-lucide="building-2"></i>Company settings</a>
+          <a href="{% url 'invoices:reports' %}"><i data-lucide="bar-chart-3"></i>Reports</a>
+          <div style="border-top:1px solid var(--border);margin:4px 0"></div>
+          <form method="post" action="{% url 'invoices:logout' %}">{% csrf_token %}
+            <button type="submit" class="danger"><i data-lucide="log-out"></i>Logout</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="sd-body">
+    <div class="side-backdrop" id="sideBackdrop"></div>
+    <div class="sd-side-wrap" id="sideWrap">
+      {% url 'invoices:invoice_list' as inv_url %}
+      {% with rn=request.resolver_match.url_name st=request.GET.status %}
+      <aside class="sd-sidebar no-scrollbar">
+        <a class="sd-link {% if rn == 'dashboard' %}active{% endif %}" href="{% url 'invoices:dashboard' %}"><i data-lucide="layout-grid"></i><span class="label">Dashboard</span></a>
+
+        <div class="sd-side-label">Billing</div>
+        <a class="sd-link {% if rn in 'invoice_list,invoice_detail,invoice_edit,invoice_create' %}active{% endif %}" href="{% url 'invoices:invoice_list' %}">
+          <i data-lucide="file-text"></i><span class="label">Invoices</span>
+          {% if nav_pending_count %}<span class="count">{{ nav_pending_count }}</span>{% endif %}
+        </a>
+        {% if rn in 'invoice_list,invoice_detail,invoice_edit,invoice_create' %}
+        <div class="sd-sub">
+          <a href="{% url 'invoices:invoice_create' %}" class="{% if rn == 'invoice_create' %}active{% endif %}">Create invoice</a>
+          <a href="{{ inv_url }}" class="{% if rn == 'invoice_list' and not st %}active{% endif %}">All invoices</a>
+          <a href="{{ inv_url }}?status=pending" class="{% if rn == 'invoice_list' and st == 'pending' %}active{% endif %}">Pending <span class="count">{{ nav_pending_count }}</span></a>
+          <a href="{{ inv_url }}?status=overdue" class="{% if rn == 'invoice_list' and st == 'overdue' %}active{% endif %}">Overdue <span class="count {% if nav_overdue_count %}hot{% endif %}">{{ nav_overdue_count }}</span></a>
+          <a href="{{ inv_url }}?status=paid" class="{% if rn == 'invoice_list' and st == 'paid' %}active{% endif %}">Paid</a>
+          <a href="{{ inv_url }}?status=draft" class="{% if rn == 'invoice_list' and st == 'draft' %}active{% endif %}">Drafts</a>
+        </div>
+        {% endif %}
+
+        <a class="sd-link {% if rn in 'receipt_list,receipt_detail,payment_create' %}active{% endif %}" href="{% url 'invoices:receipt_list' %}"><i data-lucide="receipt-indian-rupee"></i><span class="label">Payments &amp; receipts</span></a>
+        {% if rn in 'receipt_list,receipt_detail,payment_create' %}
+        <div class="sd-sub">
+          <a href="{% url 'invoices:payment_create' %}" class="{% if rn == 'payment_create' %}active{% endif %}">Record payment</a>
+          <a href="{% url 'invoices:receipt_list' %}" class="{% if rn == 'receipt_list' %}active{% endif %}">All receipts</a>
+        </div>
+        {% endif %}
+
+        <a class="sd-link {% if rn in 'customer_list,customer_detail,customer_create,customer_edit' %}active{% endif %}" href="{% url 'invoices:customer_list' %}"><i data-lucide="users"></i><span class="label">Customers</span></a>
+
+        <div class="sd-side-label">Insights</div>
+        <a class="sd-link {% if rn == 'reports' %}active{% endif %}" href="{% url 'invoices:reports' %}"><i data-lucide="chart-no-axes-combined"></i><span class="label">Pending &amp; reports</span></a>
+        <a class="sd-link {% if rn == 'settings' %}active{% endif %}" href="{% url 'invoices:settings' %}"><i data-lucide="settings"></i><span class="label">Company settings</span></a>
+
+        <div class="sd-side-foot">
+          <button type="button" class="sd-link" data-modal="logoutModal"><i data-lucide="log-out"></i><span class="label" style="text-align:left">Exit Workspace</span></button>
+        </div>
+      </aside>
+      {% endwith %}
+    </div>
+
+    <main class="sd-main">
+      {% if messages %}
+      <div class="flash-wrap no-print">
+        {% for m in messages %}
+        <div class="flash {{ m.tags }}">
+          <i data-lucide="{% if m.tags == 'success' %}circle-check{% elif m.tags == 'error' %}circle-alert{% else %}info{% endif %}"></i>
+          <span>{{ m }}</span>
+          <button class="x" onclick="this.parentElement.remove()" aria-label="Dismiss"><i data-lucide="x"></i></button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <div class="modal-back" id="logoutModal">
+    <div class="modal">
+      <div class="m-ico"><i data-lucide="log-out"></i></div>
+      <h3>Exit workspace?</h3>
+      <p>You will be signed out of SwipeDeals Invoicing on this device.</p>
+      <form method="post" action="{% url 'invoices:logout' %}" class="actions">{% csrf_token %}
+        <button type="button" class="btn btn-light" data-close>Stay</button>
+        <button type="submit" class="btn btn-primary">Logout</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-back" id="confirmModal">
+    <div class="modal">
+      <div class="m-ico"><i data-lucide="triangle-alert"></i></div>
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmText"></p>
+      <div class="actions">
+        <button type="button" class="btn btn-light" data-close>Go back</button>
+        <button type="button" class="btn btn-primary" id="confirmGo">Confirm</button>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+<script src="{% static 'invoices/js/lucide.min.js' %}"></script>
+<script src="{% static 'invoices/js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

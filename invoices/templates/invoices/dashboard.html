@@ -1,0 +1,147 @@
+{% extends "invoices/base.html" %}{% load invoice_tags %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><i data-lucide="calendar" style="width:13px;height:13px"></i>{{ today|date:"l, d F Y" }} · FY {{ fy }}</div>
+    <h1 class="page-title">Good {% now "H" as hr %}{% if hr < "12" %}morning{% elif hr < "17" %}afternoon{% else %}evening{% endif %}, {{ user.first_name|default:user.username }}</h1>
+    <p class="page-sub">Here's how SwipeDeals billing and collections are tracking.</p>
+  </div>
+  <div class="head-actions">
+    <a href="{% url 'invoices:payment_create' %}" class="btn btn-light"><i data-lucide="indian-rupee"></i>Record payment</a>
+    <a href="{% url 'invoices:invoice_create' %}" class="btn btn-primary"><i data-lucide="file-plus-2"></i>Create invoice</a>
+  </div>
+</div>
+
+<div class="grid g-4">
+  <div class="card stat hero">
+    <div class="top"><span class="label">Total billed</span><span class="ico"><i data-lucide="file-text"></i></span></div>
+    <div class="value">{{ total_billed|inr }}</div>
+    <div class="progress mt-8"><span style="width:{{ collection_rate }}%"></span></div>
+    <div class="foot">{{ collection_rate }}% collected · {{ invoice_count }} invoice{{ invoice_count|pluralize }}</div>
+  </div>
+  <div class="card stat">
+    <div class="top"><span class="label">Amount received</span><span class="ico tint-green"><i data-lucide="wallet"></i></span></div>
+    <div class="value green">{{ total_collected|inr }}</div>
+    <div class="foot"><i data-lucide="trending-up" style="width:13px;height:13px;color:var(--success)"></i>{{ month_collected|inr }} this month</div>
+  </div>
+  <div class="card stat">
+    <div class="top"><span class="label">Pending amount</span><span class="ico tint-amber"><i data-lucide="hourglass"></i></span></div>
+    <div class="value">{{ outstanding|inr }}</div>
+    <div class="foot"><a href="{% url 'invoices:invoice_list' %}?status=pending" class="semi" style="color:var(--warning)">View pending invoices →</a></div>
+  </div>
+  <div class="card stat">
+    <div class="top"><span class="label">Overdue</span><span class="ico tint-red"><i data-lucide="alarm-clock"></i></span></div>
+    <div class="value red">{{ overdue_amount|inr }}</div>
+    <div class="foot">{{ overdue_count }} invoice{{ overdue_count|pluralize }} past due date</div>
+  </div>
+</div>
+
+<div class="grid g-main mt-16">
+  <div class="card">
+    <div class="card-head">
+      <div><div class="card-title">Billing vs collections</div><div class="card-sub">Last 6 months · this month billed {{ month_billed|inr0 }}</div></div>
+      <div class="legend"><span><i style="background:var(--primary)"></i>Billed</span><span><i style="background:#111522"></i>Collected</span></div>
+    </div>
+    <div class="card-pad">
+      <div class="chart">
+        {% for m in months %}
+        <div class="col"><div class="bars">
+          <div class="bar billed" style="height:{{ m.billed_pct }}%"><span class="tip">Billed {{ m.billed|inr0 }}</span></div>
+          <div class="bar collected" style="height:{{ m.collected_pct }}%"><span class="tip">Collected {{ m.collected|inr0 }}</span></div>
+        </div></div>
+        {% endfor %}
+      </div>
+      <div class="chart-x">{% for m in months %}<span>{{ m.label }} {{ m.year|stringformat:"s"|slice:"2:" }}</span>{% endfor %}</div>
+    </div>
+  </div>
+
+  <div class="card card-pad">
+    <div class="card-title">Invoice status</div>
+    <div class="card-sub">All issued invoices</div>
+    <div class="split mt-16">
+      <span style="width:{{ status_pct.paid }}%;background:var(--success)"></span>
+      <span style="width:{{ status_pct.partial }}%;background:var(--info)"></span>
+      <span style="width:{{ status_pct.unpaid }}%;background:var(--orange)"></span>
+      <span style="width:{{ status_pct.overdue }}%;background:var(--primary)"></span>
+    </div>
+    <div class="kv-list">
+      <a class="kv" href="{% url 'invoices:invoice_list' %}?status=paid"><span class="k"><i style="background:var(--success)"></i>Paid</span><span class="v">{{ status_counts.paid }}</span></a>
+      <a class="kv" href="{% url 'invoices:invoice_list' %}?status=partial"><span class="k"><i style="background:var(--info)"></i>Partially paid</span><span class="v">{{ status_counts.partial }}</span></a>
+      <a class="kv" href="{% url 'invoices:invoice_list' %}?status=unpaid"><span class="k"><i style="background:var(--orange)"></i>Unpaid (not due)</span><span class="v">{{ status_counts.unpaid }}</span></a>
+      <a class="kv" href="{% url 'invoices:invoice_list' %}?status=overdue"><span class="k"><i style="background:var(--primary)"></i>Overdue</span><span class="v">{{ status_counts.overdue }}</span></a>
+      {% if draft_count %}<a class="kv" href="{% url 'invoices:invoice_list' %}?status=draft"><span class="k"><i style="background:#CBD5E1"></i>Drafts</span><span class="v">{{ draft_count }}</span></a>{% endif %}
+    </div>
+    <div class="divider-h"></div>
+    <div class="card-title" style="font-size:14px">Due in next 7 days</div>
+    {% for inv in due_soon %}
+      <a href="{{ inv.get_absolute_url }}" class="kv mt-8"><span class="k" style="flex-direction:column;align-items:flex-start;gap:0"><span class="semi" style="color:var(--text)">{{ inv.customer.display_name }}</span><span class="tiny">{{ inv.number }} · {{ inv.due_date|date:"d M" }}</span></span><span class="v">{{ inv.balance_due|inr }}</span></a>
+    {% empty %}
+      <p class="small muted mt-8">Nothing due this week.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid g-main mt-16">
+  <div class="card">
+    <div class="card-head" style="padding-bottom:14px">
+      <div><div class="card-title">Recent invoices</div><div class="card-sub">Latest billing activity</div></div>
+      <a href="{% url 'invoices:invoice_list' %}" class="btn btn-light btn-sm">View all</a>
+    </div>
+    <div class="table-wrap">
+      <table class="sd-table">
+        <thead><tr><th>Invoice</th><th>Customer</th><th>Due</th><th class="num">Amount</th><th class="num">Balance</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for inv in recent_invoices %}
+          <tr data-href="{{ inv.get_absolute_url }}">
+            <td><a class="link" href="{{ inv.get_absolute_url }}">{{ inv.number }}</a><div class="sub">{{ inv.issue_date|date:"d M Y" }}</div></td>
+            <td class="strong">{{ inv.customer.display_name }}</td>
+            <td class="nowrap">{{ inv.due_date|date:"d M Y" }}</td>
+            <td class="num strong">{{ inv.total|inr }}</td>
+            <td class="num">{{ inv.balance_due|inr }}</td>
+            <td><span class="pill {{ inv.payment_status }}">{{ inv.payment_status_label }}</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty"><div class="ico"><i data-lucide="file-plus-2"></i></div><h4>No invoices yet</h4><p>Create your first SwipeDeals invoice to get started.</p><a href="{% url 'invoices:invoice_create' %}" class="btn btn-primary btn-sm mt-16">Create invoice</a></div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="flex" style="flex-direction:column;gap:16px">
+    <div class="card">
+      <div class="card-head" style="padding-bottom:10px">
+        <div><div class="card-title">Latest receipts</div><div class="card-sub">Payments received</div></div>
+        <a href="{% url 'invoices:receipt_list' %}" class="btn btn-ghost btn-sm">All</a>
+      </div>
+      {% for p in recent_payments %}
+        <a href="{{ p.get_absolute_url }}" class="list-row">
+          <span class="flex items-center gap-12"><span class="mini-ico tint-green"><i data-lucide="arrow-down-left"></i></span>
+            <span><span class="semi">{{ p.invoice.customer.display_name }}</span><br><span class="tiny muted">{{ p.receipt_number }} · {{ p.get_mode_display }} · {{ p.date|date:"d M" }}</span></span></span>
+          <span class="bold green nowrap">+{{ p.amount|inr }}</span>
+        </a>
+      {% empty %}
+        <p class="small muted" style="padding:6px 22px 20px">No payments recorded yet.</p>
+      {% endfor %}
+      <div style="height:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head" style="padding-bottom:10px">
+        <div><div class="card-title">Top pending customers</div><div class="card-sub">Highest outstanding balances</div></div>
+      </div>
+      {% for c in top_due %}
+        <a href="{{ c.get_absolute_url }}" class="list-row">
+          <span class="flex items-center gap-12"><span class="avatar" style="width:36px;height:36px;border-radius:12px">{{ c.display_name|slice:":2" }}</span>
+            <span><span class="semi">{{ c.display_name }}</span><br><span class="tiny muted">{{ c.n }} open invoice{{ c.n|pluralize }}</span></span></span>
+          <span class="bold red nowrap">{{ c.due|inr }}</span>
+        </a>
+      {% empty %}
+        <p class="small muted" style="padding:6px 22px 20px">No pending balances. 🎉</p>
+      {% endfor %}
+      <div style="height:8px"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+<tr class="item-row{% if f.DELETE.value %} deleted{% endif %}">
+  <td><span class="row-idx">{{ forloop.counter|default:"" }}</span>{{ f.id }}<span style="display:none">{{ f.DELETE }}</span></td>
+  <td>
+    {{ f.description }}{{ f.details }}
+    {% for e in f.non_field_errors %}<div class="err tiny red">{{ e }}</div>{% endfor %}
+    {% if f.description.errors %}<div class="tiny red">{{ f.description.errors.0 }}</div>{% endif %}
+  </td>
+  <td>{{ f.hsn_sac }}</td>
+  <td>{{ f.quantity }}{% if f.quantity.errors %}<div class="tiny red">{{ f.quantity.errors.0 }}</div>{% endif %}</td>
+  <td>{{ f.unit }}</td>
+  <td>{{ f.rate }}{% if f.rate.errors %}<div class="tiny red">{{ f.rate.errors.0 }}</div>{% endif %}</td>
+  <td>{{ f.discount_percent }}</td>
+  <td>{{ f.tax_rate }}</td>
+  <td class="amount"><span class="line-total">₹0.00</span><small class="line-tax">+ GST ₹0.00</small></td>
+  <td><button type="button" class="icon-btn del-row" title="Remove line"><i data-lucide="trash-2"></i></button></td>
+</tr>

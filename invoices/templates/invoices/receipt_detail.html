@@ -1,0 +1,77 @@
+{% extends "invoices/base.html" %}{% load static invoice_tags %}
+{% block title %}{{ payment.receipt_number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'invoices:receipt_list' %}">Payments</a><i data-lucide="chevron-right" style="width:12px;height:12px"></i>{{ payment.receipt_number }}</div>
+    <h1 class="page-title">Payment receipt</h1>
+    <p class="page-sub">{{ payment.amount|inr }} received from {{ invoice.customer.display_name }} on {{ payment.date|date:"d M Y" }}</p>
+  </div>
+  <div class="head-actions">
+    <a href="{{ invoice.get_absolute_url }}" class="btn btn-light"><i data-lucide="file-text"></i>View invoice</a>
+    <button onclick="window.print()" class="btn btn-dark"><i data-lucide="printer"></i>Print / Save PDF</button>
+  </div>
+</div>
+
+<div class="paper-shell">
+<article class="paper receipt">
+  <div class="band"></div>
+  <img class="watermark" src="{% static 'invoices/img/logo-icon.png' %}" alt="" style="top:56%">
+  <div class="inner">
+    <div class="p-head">
+      <div>
+        <img class="p-logo" src="{% static 'invoices/img/logo.png' %}" alt="SwipeDeals">
+        <div class="p-company">
+          <b>{{ company.legal_name|default:company.name }}</b><br>
+          {% if company.address %}{{ company.address|linebreaksbr }}<br>{% endif %}
+          {% if company.city %}{{ company.city }}, {% endif %}{{ company.state }}{% if company.gstin %} · GSTIN {{ company.gstin }}{% endif %}<br>
+          {% if company.phone %}{{ company.phone }} · {% endif %}{{ company.email }}
+        </div>
+      </div>
+      <div class="p-doc">
+        <h1>RECEIPT</h1>
+        <div class="sub">Payment acknowledgement</div>
+        <dl class="p-meta">
+          <dt>Receipt no.</dt><dd class="big">{{ payment.receipt_number }}</dd>
+          <dt>Receipt date</dt><dd>{{ payment.date|date:"d M Y" }}</dd>
+          <dt>Against invoice</dt><dd>{{ invoice.number }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="r-amount">
+      <div class="r-big"><small>Amount received</small><div>{{ payment.amount|inr }}</div><p>{{ payment.amount|words }}</p></div>
+      <div class="p-box">
+        <h6>Received from</h6>
+        <div class="nm">{{ invoice.customer.display_name }}</div>
+        <p>{% if invoice.customer.billing_address %}{{ invoice.customer.billing_address|linebreaksbr }}<br>{% endif %}{{ invoice.customer.city }}{% if invoice.customer.city %}, {% endif %}{{ invoice.customer.state }}</p>
+        {% if invoice.customer.gstin %}<div class="kv2"><span>GSTIN</span><span>{{ invoice.customer.gstin }}</span></div>{% endif %}
+      </div>
+    </div>
+
+    <table class="p-items">
+      <thead><tr><th>Invoice no.</th><th>Invoice date</th><th class="r">Invoice amount</th><th>Payment mode</th><th>Reference</th><th class="r">Amount paid</th></tr></thead>
+      <tbody><tr>
+        <td><b>{{ invoice.number }}</b></td><td>{{ invoice.issue_date|date:"d M Y" }}</td><td class="r">{{ invoice.total|inr }}</td>
+        <td>{{ payment.get_mode_display }}</td><td>{{ payment.reference|default:"—" }}</td><td class="r"><b>{{ payment.amount|inr }}</b></td>
+      </tr></tbody>
+    </table>
+
+    <div class="p-bottom">
+      <div class="p-sec">{% if payment.notes %}<h6>Notes</h6><p>{{ payment.notes }}</p>{% endif %}</div>
+      <div class="p-totals">
+        <div class="row"><span>Invoice total</span><b>{{ invoice.total|inr }}</b></div>
+        <div class="row paid-row"><span>Total received to date</span><b>{{ invoice.amount_paid|inr }}</b></div>
+        <div class="row due-row"><span>Balance due</span><b>{{ invoice.balance_due|inr }}</b></div>
+      </div>
+    </div>
+
+    <div class="p-foot" style="grid-template-columns:1fr 190px;padding-top:28px">
+      <div class="p-sec"><h6>Thank you</h6><p>We appreciate your payment. Please keep this receipt for your records.</p></div>
+      <div class="p-sign"><div class="for">For {{ company.legal_name|default:company.name }}</div><div class="line">{{ company.signatory_name }}</div></div>
+    </div>
+    <div class="p-thanks"><span>This is a computer-generated receipt.</span><span><b>SwipeDeals</b> · {{ company.tagline }}</span></div>
+  </div>
+</article>
+</div>
+{% endblock %}

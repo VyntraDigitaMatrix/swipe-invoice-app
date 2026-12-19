@@ -1,0 +1,126 @@
+{% extends "invoices/base.html" %}{% load static invoice_tags %}
+{% block title %}{% if invoice %}Edit {{ invoice.number }}{% else %}New invoice{% endif %}{% endblock %}
+{% block content %}
+<form method="post" id="invoiceForm" novalidate>{% csrf_token %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'invoices:invoice_list' %}">Invoices</a><i data-lucide="chevron-right" style="width:12px;height:12px"></i>{% if invoice %}Edit{% else %}Create{% endif %}</div>
+    <h1 class="page-title">{% if invoice %}Edit invoice{% else %}Create invoice{% endif %}</h1>
+    <p class="page-sub">Invoice number <b class="red">{{ next_number }}</b>{% if not invoice %} will be assigned on save{% endif %}.</p>
+  </div>
+  <div class="head-actions">
+    <a href="{% if invoice %}{{ invoice.get_absolute_url }}{% else %}{% url 'invoices:invoice_list' %}{% endif %}" class="btn btn-ghost">Cancel</a>
+    {% if not invoice or invoice.status == 'draft' %}
+      <button type="submit" name="action" value="draft" class="btn btn-light"><i data-lucide="save"></i>Save as draft</button>
+      <button type="submit" name="action" value="issue" class="btn btn-primary"><i data-lucide="send"></i>Save &amp; issue</button>
+    {% else %}
+      <button type="submit" name="action" value="save" class="btn btn-primary"><i data-lucide="save"></i>Save changes</button>
+    {% endif %}
+  </div>
+</div>
+
+{% if form.non_field_errors or formset.non_form_errors %}
+<div class="flash error" style="margin-bottom:16px"><i data-lucide="circle-alert"></i>{{ form.non_field_errors|join:" " }} {{ formset.non_form_errors|join:" " }}</div>
+{% endif %}
+
+<div class="grid g-detail">
+    <div class="card card-pad">
+      <div class="section-title"><span class="n">1</span>Customer &amp; invoice details</div>
+      <div class="form-grid three">
+        <div class="span-2">
+          {% include "invoices/partials/field.html" with f=form.customer %}
+          <a href="{% url 'invoices:customer_create' %}?next=invoice" class="small red semi" style="display:inline-flex;gap:4px;align-items:center;margin-top:6px"><i data-lucide="user-plus" style="width:13px;height:13px"></i>Add a new customer</a>
+        </div>
+        {% include "invoices/partials/field.html" with f=form.reference %}
+        {% include "invoices/partials/field.html" with f=form.issue_date %}
+        {% include "invoices/partials/field.html" with f=form.due_date %}
+        <div class="field">
+          <label>Payment terms</label>
+          <select class="sd-input sd-select" id="termsQuick">
+            <option value="">Custom</option><option value="0">Due on receipt</option><option value="7">Net 7</option>
+            <option value="15">Net 15</option><option value="30">Net 30</option><option value="45">Net 45</option><option value="60">Net 60</option>
+          </select>
+        </div>
+        {% include "invoices/partials/field.html" with f=form.place_of_supply %}
+        <div class="span-2">{% include "invoices/partials/field.html" with f=form.supply_type %}
+          <span class="help small muted" id="supplyHint" style="display:block;margin-top:6px"></span></div>
+      </div>
+    </div>
+
+  <div class="flex" style="flex-direction:column;gap:16px">
+    <div class="card card-pad">
+      <div class="flex items-center gap-12">
+        <span class="mini-ico tint-red"><i data-lucide="building-2"></i></span>
+        <div><div class="semi">{{ company.legal_name|default:company.name }}</div>
+          <div class="tiny muted">{% if company.gstin %}GSTIN {{ company.gstin }} · {% endif %}{{ company.state }}</div></div>
+      </div>
+      <p class="tiny muted mt-8">Seller details, bank info and logo are taken from <a href="{% url 'invoices:settings' %}" class="red semi">Company settings</a>.</p>
+    </div>
+  </div>
+</div>
+
+<div class="mt-16">
+    <div class="card card-pad">
+      <div class="section-title"><span class="n">2</span>Items &amp; services</div>
+      {{ formset.management_form }}
+      <div class="table-wrap">
+        <table class="items-table" id="itemsTable">
+          <thead><tr>
+            <th style="width:30px">#</th><th style="min-width:220px">Item / service</th><th style="width:100px">HSN/SAC</th>
+            <th style="width:80px">Qty</th><th style="width:96px">Unit</th><th style="width:120px">Rate (₹)</th>
+            <th style="width:78px">Disc %</th><th style="width:88px">GST</th><th style="width:120px;text-align:right">Amount</th><th style="width:36px"></th>
+          </tr></thead>
+          <tbody id="itemsBody">
+          {% for f in formset %}
+            {% include "invoices/partials/item_row.html" %}
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <template id="emptyRow">{% with f=formset.empty_form %}{% include "invoices/partials/item_row.html" %}{% endwith %}</template>
+      <button type="button" class="add-row" id="addRow"><i data-lucide="plus-circle"></i>Add line item</button>
+    </div>
+
+</div>
+
+<div class="grid g-detail mt-16">
+    <div class="card card-pad">
+      <div class="section-title"><span class="n">3</span>Notes &amp; terms</div>
+      <div class="form-grid">
+        {% include "invoices/partials/field.html" with f=form.notes cls="span-3" %}
+        {% include "invoices/partials/field.html" with f=form.terms cls="span-3" %}
+      </div>
+    </div>
+  <div class="sticky-col" style="top:84px">
+    <div class="card card-pad">
+      <div class="card-title">Summary</div>
+      <div class="card-sub" style="margin-bottom:16px">Totals update as you type</div>
+      <div class="summary">
+        <div class="r"><span>Sub total</span><b id="sSub">₹0.00</b></div>
+        <div class="r"><span>Item discounts</span><b id="sItemDisc">− ₹0.00</b></div>
+        <div class="r"><span>Extra discount (₹)</span>{{ form.discount_amount }}</div>
+        <div class="r"><span>Taxable value</span><b id="sTaxable">₹0.00</b></div>
+        <div class="r intra-only"><span>CGST</span><b id="sCgst">₹0.00</b></div>
+        <div class="r intra-only"><span>SGST</span><b id="sSgst">₹0.00</b></div>
+        <div class="r inter-only"><span>IGST</span><b id="sIgst">₹0.00</b></div>
+        <div class="r"><span>Shipping / other (₹)</span>{{ form.shipping_charges }}</div>
+        <div class="r"><label class="check-row">{{ form.round_off_total }} Round off</label><b id="sRound">₹0.00</b></div>
+        <div class="r grand"><span>Total</span><b id="sTotal">₹0.00</b></div>
+        <div class="words" id="sWords">Indian Rupees Zero Only</div>
+        {% if invoice and invoice.amount_paid %}
+        <div class="r"><span>Already received</span><b class="green">{{ invoice.amount_paid|inr }}</b></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.SD_COMPANY_STATE = "{{ company.state_code }}";
+  window.SD_CUSTOMER_STATES = {{ customer_states|safe }};
+</script>
+<script src="{% static 'invoices/js/invoice_form.js' %}"></script>
+{% endblock %}

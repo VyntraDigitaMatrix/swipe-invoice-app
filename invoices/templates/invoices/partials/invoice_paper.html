@@ -1,0 +1,142 @@
+{% load static invoice_tags %}
+<article class="paper">
+  <div class="band"></div>
+  <img class="watermark" src="{% static 'invoices/img/logo-icon.png' %}" alt="">
+  {% if invoice.payment_status != 'unpaid' %}<div class="stamp {{ invoice.payment_status }}">{{ invoice.payment_status_label }}</div>{% endif %}
+  <div class="inner">
+    <div class="p-head">
+      <div>
+        <img class="p-logo" src="{% static 'invoices/img/logo.png' %}" alt="SwipeDeals">
+        <div class="p-company">
+          <b>{{ company.legal_name|default:company.name }}</b><br>
+          {% if company.address %}{{ company.address|linebreaksbr }}<br>{% endif %}
+          {% if company.city or company.pincode %}{{ company.city }}{% if company.pincode %} – {{ company.pincode }}{% endif %}, {% endif %}{{ company.state }}, {{ company.country }}<br>
+          {% if company.gstin %}<b style="font-size:11px">GSTIN:</b> {{ company.gstin }}{% endif %}{% if company.pan %} · PAN: {{ company.pan }}{% endif %}{% if company.gstin or company.pan %}<br>{% endif %}
+          {% if company.phone %}{{ company.phone }} · {% endif %}{{ company.email }}{% if company.website %} · {{ company.website }}{% endif %}
+        </div>
+      </div>
+      <div class="p-doc">
+        <h1>{% if invoice.status == 'draft' %}DRAFT{% else %}TAX INVOICE{% endif %}</h1>
+        <div class="sub">Original for recipient</div>
+        <dl class="p-meta">
+          <dt>Invoice no.</dt><dd class="big">{{ invoice.number }}</dd>
+          <dt>Invoice date</dt><dd>{{ invoice.issue_date|date:"d M Y" }}</dd>
+          <dt>Due date</dt><dd>{{ invoice.due_date|date:"d M Y" }}</dd>
+          {% if invoice.reference %}<dt>PO / Ref.</dt><dd>{{ invoice.reference }}</dd>{% endif %}
+        </dl>
+      </div>
+    </div>
+
+    <div class="p-parties">
+      <div class="p-box">
+        <h6>Bill to</h6>
+        <div class="nm">{{ invoice.customer.display_name }}</div>
+        {% if invoice.customer.company_name %}<p>Attn: {{ invoice.customer.name }}</p>{% endif %}
+        <p>{% if invoice.customer.billing_address %}{{ invoice.customer.billing_address|linebreaksbr }}<br>{% endif %}
+          {% if invoice.customer.city %}{{ invoice.customer.city }}{% if invoice.customer.pincode %} – {{ invoice.customer.pincode }}{% endif %}, {% endif %}{{ invoice.customer.state }}</p>
+        <div class="kv2">
+          {% if invoice.customer.gstin %}<span>GSTIN</span><span>{{ invoice.customer.gstin }}</span>{% endif %}
+          {% if invoice.customer.phone %}<span>Phone</span><span>{{ invoice.customer.phone }}</span>{% endif %}
+          {% if invoice.customer.email %}<span>Email</span><span>{{ invoice.customer.email }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="p-box">
+        <h6>Supply details</h6>
+        <div class="kv2" style="margin-top:0">
+          <span>Place of supply</span><span>{{ invoice.place_of_supply_name|default:invoice.customer.state }} ({{ invoice.place_of_supply|default:invoice.customer.state_code }})</span>
+          <span>Tax type</span><span>{% if invoice.supply_type == 'inter' %}IGST (inter-state){% else %}CGST + SGST (intra-state){% endif %}</span>
+          <span>Supplier state</span><span>{{ company.state }} ({{ company.state_code }})</span>
+          <span>Reverse charge</span><span>No</span>
+          <span>Amount due</span><span style="color:var(--primary)">{{ invoice.balance_due|inr }}</span>
+        </div>
+      </div>
+    </div>
+
+    <table class="p-items">
+      <thead><tr>
+        <th style="width:24px">#</th><th>Item &amp; description</th><th>HSN/SAC</th><th class="r">Qty</th><th class="r">Rate</th>
+        <th class="r">Disc.</th><th class="r">Taxable</th><th class="c">GST</th><th class="r">Amount</th>
+      </tr></thead>
+      <tbody>
+      {% for it in items %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td><div class="it">{{ it.description }}</div>{% if it.details %}<div class="dt">{{ it.details }}</div>{% endif %}</td>
+          <td>{{ it.hsn_sac|default:"—" }}</td>
+          <td class="r">{{ it.quantity|qty }} {{ it.get_unit_display }}</td>
+          <td class="r">{{ it.rate|num }}</td>
+          <td class="r">{% if it.discount_percent %}{{ it.discount_percent|pct }}{% else %}—{% endif %}</td>
+          <td class="r">{{ it.taxable_value|num }}</td>
+          <td class="c">{{ it.tax_rate|pct }}</td>
+          <td class="r"><b>{{ it.line_total|num }}</b></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="p-bottom">
+      <div>
+        <div class="p-words"><h6>Amount in words</h6><p>{{ invoice.total|words }}</p></div>
+        <table class="p-tax">
+          <thead><tr><th>GST rate</th><th class="r">Taxable value</th>
+            {% if invoice.supply_type == 'inter' %}<th class="r">IGST</th>{% else %}<th class="r">CGST</th><th class="r">SGST</th>{% endif %}
+            <th class="r">Total tax</th></tr></thead>
+          <tbody>
+          {% for t in invoice.tax_breakup %}
+            <tr><td>{{ t.rate|pct }}</td><td class="r">{{ t.taxable|num }}</td>
+              {% if invoice.supply_type == 'inter' %}<td class="r">{{ t.tax|num }}</td>
+              {% else %}<td class="r">{{ t.half_tax|num }} <span style="color:#8C93A4">@{{ t.half_rate|pct }}</span></td><td class="r">{{ t.half_tax|num }} <span style="color:#8C93A4">@{{ t.half_rate|pct }}</span></td>{% endif %}
+              <td class="r">{{ t.tax|num }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="p-totals">
+        <div class="row"><span>Sub total</span><b>{{ invoice.subtotal|inr }}</b></div>
+        {% if invoice.item_discount_total %}<div class="row"><span>Item discounts</span><b>− {{ invoice.item_discount_total|inr }}</b></div>{% endif %}
+        {% if invoice.discount_amount %}<div class="row"><span>Additional discount</span><b>− {{ invoice.discount_amount|inr }}</b></div>{% endif %}
+        <div class="row"><span>Taxable amount</span><b>{{ invoice.taxable_amount|inr }}</b></div>
+        {% if invoice.supply_type == 'inter' %}
+          <div class="row"><span>IGST</span><b>{{ invoice.igst|inr }}</b></div>
+        {% else %}
+          <div class="row"><span>CGST</span><b>{{ invoice.cgst|inr }}</b></div>
+          <div class="row"><span>SGST</span><b>{{ invoice.sgst|inr }}</b></div>
+        {% endif %}
+        {% if invoice.shipping_charges %}<div class="row"><span>Shipping / other</span><b>{{ invoice.shipping_charges|inr }}</b></div>{% endif %}
+        {% if invoice.round_off %}<div class="row"><span>Round off</span><b>{{ invoice.round_off|inr }}</b></div>{% endif %}
+        <div class="grand"><span>Total</span><b>{{ invoice.total|inr }}</b></div>
+        {% if invoice.amount_paid %}<div class="row paid-row" style="margin-top:6px"><span>Amount received</span><b>{{ invoice.amount_paid|inr }}</b></div>{% endif %}
+        <div class="row due-row"><span>Balance due</span><b>{{ invoice.balance_due|inr }}</b></div>
+      </div>
+    </div>
+
+    <div class="p-foot">
+      <div class="p-sec">
+        {% if invoice.terms %}<h6>Terms &amp; conditions</h6><p>{{ invoice.terms }}</p>{% endif %}
+        {% if invoice.notes %}<h6 style="margin-top:8px">Notes</h6><p>{{ invoice.notes }}</p>{% endif %}
+      </div>
+      <div class="p-sec">
+        {% if company.account_number or company.upi_id %}
+        <h6>Payment details</h6>
+        <div class="p-bank">
+          {% if company.account_name %}<span>A/c name</span><span>{{ company.account_name }}</span>{% endif %}
+          {% if company.bank_name %}<span>Bank</span><span>{{ company.bank_name }}</span>{% endif %}
+          {% if company.account_number %}<span>A/c no.</span><span>{{ company.account_number }}</span>{% endif %}
+          {% if company.ifsc %}<span>IFSC</span><span>{{ company.ifsc }}</span>{% endif %}
+          {% if company.branch %}<span>Branch</span><span>{{ company.branch }}</span>{% endif %}
+          {% if company.upi_id %}<span>UPI</span><span>{{ company.upi_id }}</span>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="p-sign">
+        <div class="for">For {{ company.legal_name|default:company.name }}</div>
+        <div class="line">{{ company.signatory_name }}</div>
+      </div>
+    </div>
+
+    <div class="p-thanks">
+      <span>This is a computer-generated invoice.</span>
+      <span><b>SwipeDeals</b> · {{ company.tagline }}</span>
+    </div>
+  </div>
+</article>

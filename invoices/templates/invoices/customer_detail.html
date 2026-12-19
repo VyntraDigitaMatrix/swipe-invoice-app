@@ -1,0 +1,71 @@
+{% extends "invoices/base.html" %}{% load invoice_tags %}
+{% block title %}{{ customer.display_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'invoices:customer_list' %}">Customers</a><i data-lucide="chevron-right" style="width:12px;height:12px"></i>{{ customer.display_name }}</div>
+    <h1 class="page-title">{{ customer.display_name }}</h1>
+    <p class="page-sub">{{ customer.name }}{% if customer.city %} · {{ customer.city }}{% endif %}, {{ customer.state }}{% if customer.gstin %} · GSTIN {{ customer.gstin }}{% endif %}</p>
+  </div>
+  <div class="head-actions">
+    <a href="{% url 'invoices:customer_edit' customer.pk %}" class="btn btn-light"><i data-lucide="pencil"></i>Edit</a>
+    <a href="{% url 'invoices:invoice_create' %}?customer={{ customer.pk }}" class="btn btn-primary"><i data-lucide="file-plus-2"></i>New invoice</a>
+  </div>
+</div>
+
+<div class="grid g-4">
+  <div class="card stat"><div class="top"><span class="label">Total billed</span><span class="ico tint-blue"><i data-lucide="file-text"></i></span></div><div class="value">{{ billed|inr }}</div></div>
+  <div class="card stat"><div class="top"><span class="label">Received</span><span class="ico tint-green"><i data-lucide="wallet"></i></span></div><div class="value green">{{ paid|inr }}</div></div>
+  <div class="card stat"><div class="top"><span class="label">Pending</span><span class="ico tint-amber"><i data-lucide="hourglass"></i></span></div><div class="value">{{ due|inr }}</div></div>
+  <div class="card stat"><div class="top"><span class="label">Overdue</span><span class="ico tint-red"><i data-lucide="alarm-clock"></i></span></div><div class="value red">{{ overdue|inr }}</div></div>
+</div>
+
+<div class="grid g-detail mt-16">
+  <div class="card">
+    <div class="card-head" style="padding-bottom:14px"><div class="card-title">Invoices</div>
+      <a class="btn btn-light btn-sm" href="{% url 'invoices:invoice_list' %}?customer={{ customer.pk }}">Filter in list</a></div>
+    <div class="table-wrap">
+      <table class="sd-table">
+        <thead><tr><th>Invoice</th><th>Date</th><th>Due</th><th class="num">Total</th><th class="num">Balance</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for inv in invoices %}
+          <tr data-href="{{ inv.get_absolute_url }}">
+            <td><a class="link" href="{{ inv.get_absolute_url }}">{{ inv.number }}</a></td>
+            <td class="nowrap">{{ inv.issue_date|date:"d M Y" }}</td><td class="nowrap">{{ inv.due_date|date:"d M Y" }}</td>
+            <td class="num strong">{{ inv.total|inr }}</td><td class="num">{{ inv.balance_due|inr }}</td>
+            <td><span class="pill {{ inv.payment_status }}">{{ inv.payment_status_label }}</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6"><div class="empty"><h4>No invoices for this customer yet</h4></div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="flex" style="flex-direction:column;gap:16px">
+    <div class="card card-pad">
+      <div class="card-title" style="margin-bottom:12px">Contact</div>
+      <dl class="info-grid">
+        <dt>Contact</dt><dd>{{ customer.name }}</dd>
+        <dt>Phone</dt><dd>{{ customer.phone|default:"—" }}</dd>
+        <dt>Email</dt><dd>{{ customer.email|default:"—" }}</dd>
+        <dt>GSTIN</dt><dd>{{ customer.gstin|default:"Unregistered" }}</dd>
+        <dt>Address</dt><dd>{{ customer.billing_address|linebreaksbr|default:"—" }}{% if customer.pincode %} – {{ customer.pincode }}{% endif %}</dd>
+        <dt>State</dt><dd>{{ customer.state }} ({{ customer.state_code }})</dd>
+      </dl>
+      {% if customer.notes %}<div class="divider-h"></div><p class="small text-2">{{ customer.notes }}</p>{% endif %}
+    </div>
+    <div class="card">
+      <div class="card-head" style="padding-bottom:10px"><div class="card-title">Recent receipts</div></div>
+      {% for p in payments %}
+        <a href="{{ p.get_absolute_url }}" class="list-row"><span><span class="semi">{{ p.receipt_number }}</span><br><span class="tiny muted">{{ p.date|date:"d M Y" }} · {{ p.invoice.number }}</span></span><b class="green">{{ p.amount|inr }}</b></a>
+      {% empty %}<p class="small muted" style="padding:4px 22px 20px">No payments yet.</p>{% endfor %}
+      <div style="height:6px"></div>
+    </div>
+    {% if not invoices %}
+    <form method="post" action="{% url 'invoices:customer_delete' customer.pk %}" data-confirm="{{ customer.display_name }} will be removed permanently." data-confirm-title="Delete customer?">{% csrf_token %}
+      <button class="btn btn-danger-ghost" style="width:100%"><i data-lucide="trash-2"></i>Delete customer</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
